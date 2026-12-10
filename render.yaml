@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: nutrition-chatbot
+    runtime: python
+    plan: free
+    buildCommand: pip install -r chatbot/requirements.txt
+    startCommand: cd chatbot && chainlit run agentic_chatbot.py --host 0.0.0.0 --port $PORT
+    healthCheckPath: /
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_DEFAULT_MODEL
+        value: gpt-5-nano
+      - key: CHAINLIT_AUTH_SECRET
+        generateValue: true
+      - key: CHAINLIT_USERNAME
+        sync: false
+      - key: CHAINLIT_PASSWORD
+        sync: false
