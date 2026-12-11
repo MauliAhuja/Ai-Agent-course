@@ -5,9 +5,11 @@ import re
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
+from urllib.parse import urlencode
 
 import dotenv
 from agents import Agent, function_tool
+from agents.mcp import MCPServerStreamableHttp
 from pydantic import BaseModel, Field
 
 
@@ -187,6 +189,44 @@ def calculate_meal_calories(ingredients: list[Ingredient]) -> str:
     return _calculate_ingredients(ingredients)
 
 
+exa_api_key = os.getenv("EXA_API_KEY", "").strip()
+exa_search_mcp: MCPServerStreamableHttp | None = None
+if exa_api_key:
+    exa_search_mcp = MCPServerStreamableHttp(
+        name="Exa Search MCP",
+        params={
+            "url": f"https://mcp.exa.ai/mcp?{urlencode({'exaApiKey': exa_api_key})}",
+            "timeout": 90,
+        },
+        client_session_timeout_seconds=90,
+        cache_tools_list=True,
+        max_retry_attempts=1,
+    )
+
+    price_checker_agent = Agent(
+        name="Food Price Checker",
+        model=os.getenv("OPENAI_DEFAULT_MODEL", "gpt-4.1-mini"),
+        instructions="""
+Find approximate current grocery prices for the foods and location in the
+request. Use Exa web search for current retailer or grocery sources. Include
+the store, price, currency, package size, and a markdown link for each result.
+Label results as estimates, and do not invent prices when reliable results
+are unavailable. If the location is missing, ask for it.
+""",
+        mcp_servers=[exa_search_mcp],
+    )
+    price_checker_tool = price_checker_agent.as_tool(
+        tool_name="food-price-checker",
+        tool_description="Search the web for approximate prices of foods in a specified location.",
+    )
+else:
+
+    @function_tool(name_override="food-price-checker")
+    def price_checker_tool(query: str) -> str:
+        """Report that online price search needs an Exa API key."""
+        return "Online price lookup is not configured. Set EXA_API_KEY to enable it."
+
+
 nutrition_agent = Agent(
     name="Nutrition Assistant",
     model=os.getenv("OPENAI_DEFAULT_MODEL", "gpt-4.1-mini"),
@@ -201,8 +241,18 @@ If a food has conflicting database entries, ask which category they mean.
 If an exact item is missing, say so instead of inventing a value. The database
 contains calories and kJ per 100 g; it does not provide complete nutrients,
 recipes, prices, or medical advice.
+When the user asks for food prices or a meal plan with prices, use the
+food-price-checker tool to find current approximate prices. If the user has not
+given a country or city, ask for their location before searching because prices
+vary by location. Do not invent prices or claim the calorie database contains
+price information. If the tool says price search is not configured, explain
+that EXA_API_KEY must be configured before online prices are available.
 Keep answers clear and concise. For meal suggestions, distinguish general
 ideas from values verified by the database.
 """,
-    tools=[search_foods, calculate_meal_calories],
+    tools=[
+        search_foods,
+        calculate_meal_calories,
+        price_checker_tool,
+    ],
 )

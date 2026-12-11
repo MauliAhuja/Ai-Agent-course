@@ -1,6 +1,11 @@
 import unittest
 
-from chatbot.nutrition_agent import Ingredient, _calculate_ingredients, _search_foods
+from chatbot.nutrition_agent import (
+    Ingredient,
+    _calculate_ingredients,
+    _search_foods,
+    nutrition_agent,
+)
 
 
 class NutritionAgentTests(unittest.TestCase):
@@ -45,6 +50,11 @@ class NutritionAgentTests(unittest.TestCase):
 
         self.assertIn("Banana", result)
         self.assertIn("89 cal", result)
+
+    def test_agent_has_price_checker_for_price_lookups(self) -> None:
+        self.assertTrue(
+            any(tool.name == "food-price-checker" for tool in nutrition_agent.tools)
+        )
 
 
 if __name__ == "__main__":

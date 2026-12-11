@@ -9,7 +9,7 @@ from agents import Runner, SQLiteSession
 from openai import APIError, AuthenticationError
 from openai.types.responses import ResponseTextDeltaEvent
 
-from nutrition_agent import nutrition_agent
+from nutrition_agent import exa_search_mcp, nutrition_agent
 
 
 dotenv.load_dotenv()
@@ -18,13 +18,22 @@ logger = logging.getLogger(__name__)
 
 @cl.on_chat_start
 async def on_chat_start() -> None:
+    if exa_search_mcp is not None:
+        await exa_search_mcp.connect()
+
     cl.user_session.set("agent_session", SQLiteSession(uuid.uuid4().hex))
+    price_search_status = (
+        "I can also look up approximate food prices online; please include your "
+        "country or city."
+        if exa_search_mcp is not None
+        else "Online price lookup is unavailable until EXA_API_KEY is configured."
+    )
     await cl.Message(
         content=(
             "Hi! I can look up calorie and kJ values from the project's food "
             "database and calculate totals from ingredient weights. Values are "
-            "per 100 g unless you provide another weight. What would you like "
-            "to check?"
+            f"per 100 g unless you provide another weight. {price_search_status} "
+            "What would you like to check?"
         )
     ).send()
 

@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: nutrition-chatbot
+    name: ai-agent-course-yerramilli-gayathri
     runtime: python
     plan: free
     buildCommand: pip install -r chatbot/requirements.txt
@@ -10,6 +10,8 @@ services:
       - key: PYTHON_VERSION
         value: 3.13.18
       - key: OPENAI_API_KEY
+        sync: false
+      - key: EXA_API_KEY
         sync: false
       - key: OPENAI_DEFAULT_MODEL
         value: gpt-5-nano
