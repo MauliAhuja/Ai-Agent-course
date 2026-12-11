@@ -5,7 +5,6 @@ import re
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
-from urllib.parse import urlencode
 
 import dotenv
 from agents import Agent, function_tool
@@ -195,7 +194,8 @@ if exa_api_key:
     exa_search_mcp = MCPServerStreamableHttp(
         name="Exa Search MCP",
         params={
-            "url": f"https://mcp.exa.ai/mcp?{urlencode({'exaApiKey': exa_api_key})}",
+            "url": "https://mcp.exa.ai/mcp",
+            "headers": {"x-api-key": exa_api_key},
             "timeout": 90,
         },
         client_session_timeout_seconds=90,

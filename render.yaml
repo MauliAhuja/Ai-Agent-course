@@ -14,7 +14,7 @@ services:
       - key: EXA_API_KEY
         sync: false
       - key: OPENAI_DEFAULT_MODEL
-        value: gpt-5-nano
+        value: gpt-6-luna
       - key: CHAINLIT_AUTH_SECRET
         generateValue: true
       - key: CHAINLIT_USERNAME

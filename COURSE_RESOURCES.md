@@ -49,10 +49,12 @@ If you are asked about calorie information, always read the data from the Calori
 ```
 
 ### MCP in AgentBuilder
-Exa MCP URL:
+Exa MCP endpoint:
 ```
-https://mcp.exa.ai/mcp?exaApiKey=<<YOUR API KEY>>
+https://mcp.exa.ai/mcp
 ```
+Configure the Exa API key as an `x-api-key` header in the MCP client. Keep the
+key out of the URL so it is not exposed in request logs.
 
 Ingredient Agent Instructions:
 ````
